@@ -86,7 +86,8 @@ jobs:
           {
               "organizations": [
                   "${REPOSITORY%%/*}"
-              ]
+              ],
+              "repositories": []
           }
           JSON
           git add config.json

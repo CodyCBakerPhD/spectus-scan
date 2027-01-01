@@ -7,6 +7,7 @@ on:
       - scripts/generate_json_schemas.py
       - tests/**
       - pyproject.toml
+      - .github/workflows/scan.yml
       - .github/workflows/tests.yml
   push:
     branches:
@@ -16,6 +17,7 @@ on:
       - scripts/generate_json_schemas.py
       - tests/**
       - pyproject.toml
+      - .github/workflows/scan.yml
       - .github/workflows/tests.yml
   schedule:
     - cron: '17 12 * * 1'  # Every Monday, in case a dependency broke it
