@@ -49,7 +49,23 @@ jobs:
           path: scanner
           persist-credentials: false
 
+      - name: Look for the config and data branches
+        id: look
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git"
+          for branch in config data; do
+            if git ls-remote --exit-code "$url" "refs/heads/$branch" > /dev/null; then
+              echo "$branch=true" >> "$GITHUB_OUTPUT"
+            elif [[ $? -ne 2 ]]; then
+              echo "::error::Could not find out whether there is a $branch branch."
+              exit 1
+            fi
+          done
+
       - name: Checkout config
+        if: steps.look.outputs.config == 'true'
         uses: actions/checkout@v7
         with:
           repository: ${{ env.REPOSITORY }}
@@ -57,30 +73,37 @@ jobs:
           path: config
           persist-credentials: false
 
-      - name: Look for the data branch
-        id: look
+      # A new data repository starts with the repositories of its owner. Neither branch started here shares any history
+      # with another.
+      - name: Start the config branch
+        if: steps.look.outputs.config != 'true' && !inputs.trial-of
         env:
           TOKEN: ${{ github.token }}
         run: |
-          url="https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git"
-          if git ls-remote --exit-code "$url" refs/heads/data > /dev/null; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          elif [[ $? -ne 2 ]]; then
-            echo "::error::Could not find out whether there is a data branch."
-            exit 1
-          fi
+          git init --quiet --initial-branch=config config
+          cd config
+          cat > config.json <<JSON
+          {
+              "organizations": [
+                  "${REPOSITORY%%/*}"
+              ]
+          }
+          JSON
+          git add config.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Started with the repositories of ${REPOSITORY%%/*}"
+          git push --quiet "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git" HEAD:refs/heads/config
 
       - name: Checkout data
-        if: steps.look.outputs.exists == 'true'
+        if: steps.look.outputs.data == 'true'
         uses: actions/checkout@v7
         with:
           repository: ${{ env.REPOSITORY }}
           ref: data
           path: data
 
-      # The first scan starts the branch, with no history shared with any other
       - name: Start the data branch
-        if: steps.look.outputs.exists != 'true'
+        if: steps.look.outputs.data != 'true'
         env:
           TOKEN: ${{ github.token }}
         run: |

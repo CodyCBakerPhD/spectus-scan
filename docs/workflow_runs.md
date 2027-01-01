@@ -30,6 +30,8 @@ The `config` branch holds a single file, `config.json`, pretty-printed with an i
 The schema is [`config.yaml`](../src/spectus_scan/schemas/config.yaml), written in [LinkML](https://linkml.io), with its JSON Schema export [`config.schema.json`](../src/spectus_scan/schemas/config.schema.json) beside it.
 Beyond the schema, no organization or repository may be listed twice (GitHub names are case-insensitive).
 
+Where there is no `config` branch yet, the first scan starts one with the owner of the data repository as its only organization.
+
 To change the configuration, open a pull request into `config`.
 The `Validate config` workflow checks it against the schema, along with its formatting, and that `config.json` is the only file on the branch.
 Since the `config` branch carries no workflows of its own, that check reaches pull requests into it through `pull_request_target`, which always runs the workflow as it is on `main`.
