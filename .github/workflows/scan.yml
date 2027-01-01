@@ -176,6 +176,7 @@ jobs:
         run: |
           spectus-scan bundle --data-dir data --output-dir viewer
           cat viewer/manifest.json
+          echo "::group::Records"
           # Fails if there are none
-          find viewer -name '*.jsonl' -exec cat {} + | tee records.jsonl | tail -n 5 | grep .
-          echo "$(wc -l < records.jsonl) records"
+          find viewer -name '*.jsonl' -exec cat {} + | grep .
+          echo "::endgroup::"

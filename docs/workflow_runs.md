@@ -161,4 +161,4 @@ python scripts/generate_json_schemas.py
 CI fails if an export does not match its schema.
 
 The `Trial` workflow runs both workflows that data repositories call, as a pull request would have them, on the real GitHub and without writing anything.
-What the scan recorded is shown at the end of its log.
+What the scan recorded is in its log.
