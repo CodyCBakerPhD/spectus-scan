@@ -95,8 +95,9 @@ jobs:
             commit --quiet -m "Started with the repositories of ${REPOSITORY%%/*}"
           git push --quiet "https://x-access-token:${TOKEN}@github.com/${REPOSITORY}.git" HEAD:refs/heads/config
 
+      # A trial starts without any records, or it would find hardly anything to record
       - name: Checkout data
-        if: steps.look.outputs.data == 'true'
+        if: steps.look.outputs.data == 'true' && !inputs.trial-of
         uses: actions/checkout@v7
         with:
           repository: ${{ env.REPOSITORY }}
@@ -104,7 +105,7 @@ jobs:
           path: data
 
       - name: Start the data branch
-        if: steps.look.outputs.data != 'true'
+        if: steps.look.outputs.data != 'true' || inputs.trial-of
         env:
           TOKEN: ${{ github.token }}
         run: |

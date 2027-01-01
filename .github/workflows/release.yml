@@ -21,6 +21,8 @@ concurrency:
 jobs:
   release:
     name: Release
+    # Not from another branch when started by hand
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
