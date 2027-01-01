@@ -1,0 +1,35 @@
+name: Trial
+
+# Runs the workflows that data repositories call, as this commit has them, for the repositories that one of them lists, on
+# the real GitHub. Nothing is written: what the scan recorded is only shown in its log.
+
+on:
+  pull_request:
+    paths:
+      - src/**
+      - pyproject.toml
+      - .github/workflows/scan.yml
+      - .github/workflows/validate-config.yml
+      - .github/workflows/trial.yml
+  schedule:
+    - cron: '47 12 * * 1'  # Every Monday, in case GitHub changed something
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    uses: ./.github/workflows/scan.yml
+    with:
+      trial-of: CodyCBakerPhD/spectus-data
+      backfill-days: 7
+
+  validate-config:
+    uses: ./.github/workflows/validate-config.yml
+    with:
+      trial-of: CodyCBakerPhD/spectus-data

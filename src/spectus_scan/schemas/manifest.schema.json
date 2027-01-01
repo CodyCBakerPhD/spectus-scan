@@ -1,0 +1,216 @@
+{
+    "$defs": {
+        "FileParts": {
+            "additionalProperties": false,
+            "description": "The number of parts a file is in.",
+            "properties": {
+                "count": {
+                    "description": "In how many parts it is.",
+                    "minimum": 2,
+                    "type": "integer"
+                },
+                "file": {
+                    "description": "The file, as `{owner}/{YYYYMM}`.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "file",
+                "count"
+            ],
+            "title": "FileParts",
+            "type": "object"
+        },
+        "FileParts__identifier_optional": {
+            "additionalProperties": false,
+            "description": "The number of parts a file is in.",
+            "properties": {
+                "count": {
+                    "description": "In how many parts it is.",
+                    "minimum": 2,
+                    "type": "integer"
+                },
+                "file": {
+                    "description": "The file, as `{owner}/{YYYYMM}`.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "count"
+            ],
+            "title": "FileParts",
+            "type": "object"
+        },
+        "Manifest": {
+            "additionalProperties": false,
+            "description": "The contents of the `viewer` branch.",
+            "properties": {
+                "format": {
+                    "description": "Which version of this format the branch is in; the web page reads only those it knows.",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "generated_at": {
+                    "description": "When the bundle was made, which is right after a scan.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "parts": {
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/FileParts__identifier_optional"
+                            },
+                            {
+                                "description": "In how many parts it is.",
+                                "minimum": 2,
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "description": "In how many parts each `{owner}/{YYYYMM}` is that is in more than one.",
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "repositories": {
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/RepositoryRecords__identifier_optional"
+                            },
+                            {
+                                "description": "The months (`YYYYMM`, UTC) in which runs on record were created, in order.",
+                                "items": {
+                                    "pattern": "^[0-9]{6}$",
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            }
+                        ]
+                    },
+                    "description": "The months there are records of for each repository, by its `owner/name`.",
+                    "type": "object"
+                }
+            },
+            "required": [
+                "format",
+                "generated_at",
+                "repositories"
+            ],
+            "title": "Manifest",
+            "type": "object"
+        },
+        "RepositoryRecords": {
+            "additionalProperties": false,
+            "description": "The records there are of one repository.",
+            "properties": {
+                "months": {
+                    "description": "The months (`YYYYMM`, UTC) in which runs on record were created, in order.",
+                    "items": {
+                        "pattern": "^[0-9]{6}$",
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "name": {
+                    "description": "The repository, as `owner/name`.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "name",
+                "months"
+            ],
+            "title": "RepositoryRecords",
+            "type": "object"
+        },
+        "RepositoryRecords__identifier_optional": {
+            "additionalProperties": false,
+            "description": "The records there are of one repository.",
+            "properties": {
+                "months": {
+                    "description": "The months (`YYYYMM`, UTC) in which runs on record were created, in order.",
+                    "items": {
+                        "pattern": "^[0-9]{6}$",
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "name": {
+                    "description": "The repository, as `owner/name`.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "months"
+            ],
+            "title": "RepositoryRecords",
+            "type": "object"
+        }
+    },
+    "$id": "https://github.com/con/spectus/schemas/manifest",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "additionalProperties": false,
+    "description": "The contents of the `viewer` branch.",
+    "metamodel_version": "1.12.0",
+    "properties": {
+        "format": {
+            "description": "Which version of this format the branch is in; the web page reads only those it knows.",
+            "minimum": 1,
+            "type": "integer"
+        },
+        "generated_at": {
+            "description": "When the bundle was made, which is right after a scan.",
+            "format": "date-time",
+            "type": "string"
+        },
+        "parts": {
+            "additionalProperties": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/FileParts__identifier_optional"
+                    },
+                    {
+                        "description": "In how many parts it is.",
+                        "minimum": 2,
+                        "type": "integer"
+                    }
+                ]
+            },
+            "description": "In how many parts each `{owner}/{YYYYMM}` is that is in more than one.",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "repositories": {
+            "additionalProperties": {
+                "anyOf": [
+                    {
+                        "$ref": "#/$defs/RepositoryRecords__identifier_optional"
+                    },
+                    {
+                        "description": "The months (`YYYYMM`, UTC) in which runs on record were created, in order.",
+                        "items": {
+                            "pattern": "^[0-9]{6}$",
+                            "type": "string"
+                        },
+                        "type": "array"
+                    }
+                ]
+            },
+            "description": "The months there are records of for each repository, by its `owner/name`.",
+            "type": "object"
+        }
+    },
+    "required": [
+        "format",
+        "generated_at",
+        "repositories"
+    ],
+    "title": "spectus-manifest",
+    "type": "object",
+    "version": "1.0.0"
+}

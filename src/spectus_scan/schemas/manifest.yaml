@@ -1,0 +1,84 @@
+id: https://github.com/con/spectus/schemas/manifest
+name: spectus-manifest
+title: Spectus bundle manifest
+description: >-
+  What there is to read on the `viewer` branch, where it lives as
+  `manifest.json`. Beside it, `{owner}/{YYYYMM}.jsonl` holds the workflow run
+  records of every repository of an owner for the runs created in a month, one
+  per line, in the same form as on the `data` branch. Where that would be too
+  large a file, it goes on in `{owner}/{YYYYMM}.2.jsonl` and so on.
+version: 1.0.0
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  spectus: https://github.com/con/spectus/schemas/
+
+default_prefix: spectus
+default_range: string
+
+imports:
+  - linkml:types
+
+classes:
+  Manifest:
+    tree_root: true
+    description: The contents of the `viewer` branch.
+    slots:
+      - format
+      - generated_at
+      - repositories
+      - parts
+  RepositoryRecords:
+    description: The records there are of one repository.
+    slots:
+      - name
+      - months
+  FileParts:
+    description: The number of parts a file is in.
+    slots:
+      - file
+      - count
+
+slots:
+  format:
+    description: Which version of this format the branch is in; the web page reads only those it knows.
+    range: integer
+    required: true
+    minimum_value: 1
+  generated_at:
+    description: When the bundle was made, which is right after a scan.
+    range: datetime
+    required: true
+  repositories:
+    description: The months there are records of for each repository, by its `owner/name`.
+    range: RepositoryRecords
+    multivalued: true
+    inlined: true
+    required: true
+  parts:
+    description: In how many parts each `{owner}/{YYYYMM}` is that is in more than one.
+    range: FileParts
+    multivalued: true
+    inlined: true
+  file:
+    description: The file, as `{owner}/{YYYYMM}`.
+    identifier: true
+  count:
+    description: In how many parts it is.
+    range: integer
+    required: true
+    minimum_value: 2
+  name:
+    description: The repository, as `owner/name`.
+    identifier: true
+  months:
+    description: The months (`YYYYMM`, UTC) in which runs on record were created, in order.
+    range: Month
+    multivalued: true
+    required: true
+
+types:
+  Month:
+    typeof: string
+    description: A month written as `YYYYMM`.
+    pattern: "^[0-9]{6}$"

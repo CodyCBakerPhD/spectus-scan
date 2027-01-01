@@ -1,0 +1,44 @@
+name: Release
+
+# Releases the version in pyproject.toml as `v{version}` once it is on `main`, unless it has been already. Dependabot then
+# proposes it to the data repositories, which name the version that they call.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - pyproject.toml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Release the version if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag"; then
+            echo "$tag has been released already"
+            exit 0
+          elif [[ $? -ne 2 ]]; then
+            echo "::error::Could not find out whether $tag has been released."
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes

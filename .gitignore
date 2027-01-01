@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.coverage
+coverage.xml
+.pytest_cache/
+
+# PyCharm
+.idea/*
+
+# What a local scan reads and writes
+config.json
+data-branch/
+viewer-branch/
+.spectus-cache/
+
+# What building the package leaves
+dist/
+*.egg-info/
