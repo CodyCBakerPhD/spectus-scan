@@ -37,8 +37,18 @@ _RATE_LIMIT_GRAPHQL_ERRORS = frozenset({"RATE_LIMIT", "RATE_LIMITED", "graphql_r
 class GitHubError(RuntimeError):
     """A request to GitHub that failed."""
 
-    def __init__(self, message: str, /, *, status: int | None = None, is_unexplained: bool = False) -> None:
+    def __init__(
+        self,
+        message: str,
+        /,
+        *,
+        status: int | None = None,
+        reason: str | None = None,
+        is_unexplained: bool = False,
+    ) -> None:
         super().__init__(message)
+        # In GitHub's own words, if it gave one
+        self.reason = reason
         # None if no response was received
         self.status = status
         # Whether GraphQL answered with an error that says nothing but that something went wrong
@@ -61,6 +71,16 @@ class HttpResponse:
     status: int
     headers: dict[str, str]
     body: bytes
+
+
+def _reason(response: HttpResponse, /) -> str | None:
+    """Return the message in an answer of the REST API."""
+    try:
+        content = json.loads(response.body)
+    except ValueError:
+        return None
+    message = content.get("message") if isinstance(content, dict) else None
+    return message if isinstance(message, str) else None
 
 
 class Transport(typing.Protocol):
@@ -253,7 +273,7 @@ class GitHubClient:
             self.usage.rest_requests += 1
         if response.status not in (http.HTTPStatus.OK, http.HTTPStatus.NO_CONTENT):
             message = f"PUT {url} returned {response.status}: {response.body[:500]!r}"
-            raise GitHubError(message, status=response.status)
+            raise GitHubError(message, status=response.status, reason=_reason(response))
 
     def rest_cached(self, path_or_url: str, /) -> RestResult:
         """Make a GET request to the REST API through the cache: a resource that has not changed is served from it."""

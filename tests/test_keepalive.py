@@ -198,7 +198,12 @@ def test_a_workflow_that_was_never_pinged_says_so(github, add, keep, data_dir):
     assert "nothing could be pinged" in keep().failed
     (workflow,) = kept(data_dir)["con/a"]["workflows"]
     assert workflow["pinged_at"] is None
-    assert "Unable to enable" in workflow["error"]
+    assert workflow["error"] == "Unable to enable (422)"
+
+    github.refusing["con/a"] = HttpResponse(status=403, headers={}, body=b"<html>")
+    keep(regardless=True)
+    (workflow,) = kept(data_dir)["con/a"]["workflows"]
+    assert workflow["error"] == "GitHub gave no reason (403)"
 
 
 def test_a_repository_that_cannot_be_read_does_not_hold_the_others_up(github, add, keep, data_dir):

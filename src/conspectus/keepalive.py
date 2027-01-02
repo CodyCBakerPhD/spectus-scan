@@ -309,7 +309,7 @@ class Keeper:
             except GitHubError as error:
                 if isinstance(error, RateLimitError) or error.status == http.HTTPStatus.UNAUTHORIZED or error.is_outage:
                     raise
-                message = str(error).partition(" returned ")[2][:200]
+                message = f"{(error.reason or 'GitHub gave no reason')[:200]} ({error.status})"
                 result.warnings.append(f"{label}: could not be pinged ({message})")
                 if "SAML" not in message:
                     return message
