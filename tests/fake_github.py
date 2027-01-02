@@ -51,6 +51,8 @@ class Workflow:
     repository: "Repository"
     # The text of its file, whatever the commit
     text: str | None = None
+    state: str = "active"
+    database_id: int = dataclasses.field(default_factory=lambda: next(_repository_ids))
     runs: list[Run] = dataclasses.field(default_factory=list)
 
 
@@ -59,6 +61,8 @@ class Repository:
     name_with_owner: str
     fork: bool = False
     private: bool = False
+    archived: bool = False
+    can_push: bool = True
     workflows: list[Workflow] = dataclasses.field(default_factory=list)
     # What a rename leaves as it is
     node_id: str = dataclasses.field(default_factory=lambda: f"R_{next(_repository_ids)}")
@@ -84,6 +88,10 @@ class FakeGitHub:
         self.points: int | None = None
         self.rest_quota: int | None = None
         self._next_run_id = 1000
+        # What a request to enable a workflow is answered with, by the owner or the full name of its repository
+        self.refusing: dict[str, HttpResponse] = {}
+        # The path of each workflow that was enabled, as `owner/name/file.yml`
+        self.enabled: list[str] = []
 
     # ── Building the world ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -142,7 +150,41 @@ class FakeGitHub:
             if self.rest_quota == 0:
                 return _response(403, headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1792332000"})
             self.rest_quota -= 1
+        if method == "PUT":
+            return self._enable(url)
+        if "/user/repos?" in url:
+            return self._pushable(url)
         return self._rest(url, headers)
+
+    def _pushable(self, url: str) -> HttpResponse:
+        """List repositories two to a page, whatever visibility was asked for, to see that private ones are left out."""
+        page = int(urllib.parse.parse_qs(urllib.parse.urlparse(url).query).get("page", ["1"])[0])
+        names = list(self.repositories)
+        listed = [
+            {
+                "node_id": repository.node_id,
+                "full_name": repository.name_with_owner,
+                "private": repository.private,
+                "visibility": "private" if repository.private else "public",
+                "archived": repository.archived,
+                "permissions": {"push": repository.can_push},
+            }
+            for repository in list(self.repositories.values())[2 * page - 2 : 2 * page]
+        ]
+        following = f'<{url.partition("&page=")[0]}&page={page + 1}>; rel="next"' if len(names) > 2 * page else ""
+        return _response(200, listed, headers={"link": following})
+
+    def _enable(self, url: str) -> HttpResponse:
+        match = re.fullmatch(rf"{API_URL}/repos/([^/]+/[^/]+)/actions/workflows/(\d+)/enable", url)
+        assert match is not None
+        name, workflow_id = match.groups()
+        for involved in (name, name.partition("/")[0]):
+            if involved in self.refusing:
+                return self.refusing[involved]
+        (workflow,) = [each for each in self.repositories[name].workflows if each.database_id == int(workflow_id)]
+        workflow.state = "active"
+        self.enabled.append(f"{name}/{workflow.path.rpartition('/')[2]}")
+        return _response(204)
 
     def _with_etag(self, payload: object, headers: dict[str, str]) -> HttpResponse:
         salted = json.dumps([headers["Authorization"], payload], sort_keys=True)
@@ -163,7 +205,13 @@ class FakeGitHub:
 
         if match.group(2) == "workflows":
             workflows = [
-                {"node_id": workflow.node_id, "name": workflow.name, "path": workflow.path, "state": "active"}
+                {
+                    "id": workflow.database_id,
+                    "node_id": workflow.node_id,
+                    "name": workflow.name,
+                    "path": workflow.path,
+                    "state": workflow.state,
+                }
                 for workflow in repository.workflows
             ]
             return self._with_etag({"total_count": len(workflows), "workflows": workflows}, headers)
@@ -208,6 +256,8 @@ class FakeGitHub:
             return refusal
         if "repositoryOwner" in query:
             data = self._owner_repositories(variables)
+        elif "on Tree" in query:
+            data = {"nodes": [self._workflow_files(node_id) for node_id in variables["ids"]]}
         elif "object(expression:" in query:
             data = self._files(variables)
         elif "repository(owner:" in query:
@@ -282,6 +332,17 @@ class FakeGitHub:
             found = {"text": texts[path]} if texts.get(path) is not None else None
             data[f"f{index}"] = {"object": found} if repository else None
         return data
+
+    def _workflow_files(self, node_id: str) -> dict | None:
+        found = [repository for repository in self.repositories.values() if repository.node_id == node_id]
+        if not found:
+            return None
+        entries = [
+            {"name": workflow.path.rpartition("/")[2], "object": {"text": workflow.text}}
+            for workflow in found[0].workflows
+            if workflow.path.startswith(".github/workflows/")
+        ]
+        return {"object": {"entries": [*entries, {"name": "README.md", "object": {"text": "on: push"}}]}}
 
     def _workflows_by_id(self) -> dict[str, Workflow]:
         return {

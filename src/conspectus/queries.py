@@ -14,6 +14,8 @@ WORKFLOWS_PER_QUERY = 25
 # Runs whose details are fetched per query; each brings up to CHECK_RUNS_PER_RUN jobs with it
 RUN_DETAILS_PER_QUERY = 50
 CHECK_RUNS_PER_RUN = 100
+# Repositories whose workflow files are read per query
+REPOSITORIES_PER_FILES_QUERY = 20
 
 _RATE_LIMIT = "rateLimit { cost remaining }"
 
@@ -41,6 +43,20 @@ REPOSITORY_NAMES = f"""
 query ($ids: [ID!]!) {{
   {_RATE_LIMIT}
   nodes(ids: $ids) {{ ... on Repository {{ nameWithOwner }} }}
+}}
+"""
+
+# The text of every workflow file on the default branch of repositories known by their node ids
+WORKFLOW_FILES = f"""
+query ($ids: [ID!]!) {{
+  {_RATE_LIMIT}
+  nodes(ids: $ids) {{
+    ... on Repository {{
+      object(expression: "HEAD:.github/workflows") {{
+        ... on Tree {{ entries {{ name object {{ ... on Blob {{ text }} }} }} }}
+      }}
+    }}
+  }}
 }}
 """
 

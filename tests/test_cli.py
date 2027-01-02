@@ -98,3 +98,40 @@ def test_bundle_writes_what_the_page_reads(monkeypatch, tmp_path: pathlib.Path, 
     assert run(monkeypatch, *arguments) == 0
     assert "Bundled the records of 0 repositories" in capsys.readouterr().out
     assert (tmp_path / "viewer/manifest.json").exists()
+
+
+def test_keepalive_needs_a_token(monkeypatch, tmp_path: pathlib.Path, capsys):
+    monkeypatch.delenv("KEEPALIVE_TOKEN", raising=False)
+    assert run(monkeypatch, "keepalive", "--data-dir", str(tmp_path)) == 1
+    assert "KEEPALIVE_TOKEN" in capsys.readouterr().out
+
+
+def test_keepalive_reports(monkeypatch, tmp_path: pathlib.Path, capsys):
+    github = FakeGitHub()
+    for name in ("con/a", "locked/b"):
+        github.add_workflow(github.add_repository(name), "Nightly").text = "on: {schedule: [{cron: '0 3 * * *'}]}"
+    github.refusing["locked"] = HttpResponse(status=403, headers={}, body=b"SAML")
+    monkeypatch.setattr(cli, "GitHubClient", lambda **kwargs: GitHubClient(**kwargs, transport=github))
+    monkeypatch.setattr("conspectus.keepalive.SECONDS_BETWEEN_PINGS", 0)
+    summary_path = tmp_path / "summary.md"
+    monkeypatch.setenv("KEEPALIVE_TOKEN", "token")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_path))
+    arguments = ["keepalive", "--data-dir", str(tmp_path / "data"), "--cache-dir", str(tmp_path / "cache")]
+
+    assert run(monkeypatch, *arguments, "--dry-run") == 0
+    assert github.enabled == []
+    summary_path.unlink()
+    assert run(monkeypatch, *arguments) == 0
+    assert github.enabled == ["con/a/nightly.yml"]
+    assert "::warning::locked/b/nightly.yml: could not be pinged" in capsys.readouterr().out
+    assert "pinged: 1" in summary_path.read_text()
+
+    # The hourly scans until a week has passed say so only in their log
+    summary_path.unlink()
+    assert run(monkeypatch, *arguments) == 0
+    assert "Nothing to do" in capsys.readouterr().out
+    assert not summary_path.exists()
+
+    github.failures = [HttpResponse(status=401, headers={}, body=b"")]
+    assert run(monkeypatch, *arguments, "--now") == 1
+    assert "::error::Schedules were not all kept alive" in capsys.readouterr().out

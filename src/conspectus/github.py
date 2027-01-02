@@ -12,6 +12,7 @@ import datetime
 import http
 import http.client
 import json
+import re
 import threading
 import time
 import typing
@@ -36,8 +37,18 @@ _RATE_LIMIT_GRAPHQL_ERRORS = frozenset({"RATE_LIMIT", "RATE_LIMITED", "graphql_r
 class GitHubError(RuntimeError):
     """A request to GitHub that failed."""
 
-    def __init__(self, message: str, /, *, status: int | None = None, is_unexplained: bool = False) -> None:
+    def __init__(
+        self,
+        message: str,
+        /,
+        *,
+        status: int | None = None,
+        reason: str | None = None,
+        is_unexplained: bool = False,
+    ) -> None:
         super().__init__(message)
+        # In GitHub's own words, if it gave one
+        self.reason = reason
         # None if no response was received
         self.status = status
         # Whether GraphQL answered with an error that says nothing but that something went wrong
@@ -60,6 +71,16 @@ class HttpResponse:
     status: int
     headers: dict[str, str]
     body: bytes
+
+
+def _reason(response: HttpResponse, /) -> str | None:
+    """Return the message in an answer of the REST API."""
+    try:
+        content = json.loads(response.body)
+    except ValueError:
+        return None
+    message = content.get("message") if isinstance(content, dict) else None
+    return message if isinstance(message, str) else None
 
 
 class Transport(typing.Protocol):
@@ -114,11 +135,9 @@ class RestResult:
 
 
 def _next_link(link_header: str, /) -> str | None:
-    for part in link_header.split(","):
-        url, _, parameters = part.partition(";")
-        if 'rel="next"' in parameters:
-            return url.strip().removeprefix("<").removesuffix(">")
-    return None
+    # An address can hold commas itself, such as in a list of affiliations
+    match = re.search(r'<([^>]*)>;[^<]*rel="next"', link_header)
+    return match.group(1) if match else None
 
 
 def _graphql_errors(response: HttpResponse, /) -> list[JSON]:
@@ -245,6 +264,16 @@ class GitHubClient:
             next_url=next_url,
             modified=True,
         )
+
+    def put(self, path: str, /) -> None:
+        """Make a PUT request to the REST API, which has neither a body nor an answer."""
+        url = f"{API_URL}{path}"
+        response = self._send(method="PUT", url=url, headers={})
+        with self._lock:
+            self.usage.rest_requests += 1
+        if response.status not in (http.HTTPStatus.OK, http.HTTPStatus.NO_CONTENT):
+            message = f"PUT {url} returned {response.status}: {response.body[:500]!r}"
+            raise GitHubError(message, status=response.status, reason=_reason(response))
 
     def rest_cached(self, path_or_url: str, /) -> RestResult:
         """Make a GET request to the REST API through the cache: a resource that has not changed is served from it."""

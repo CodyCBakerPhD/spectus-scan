@@ -1,0 +1,124 @@
+{
+    "$defs": {
+        "KeepaliveRecord": {
+            "additionalProperties": false,
+            "description": "The scheduled workflows of one repository, and when each was last pinged.",
+            "properties": {
+                "checked_at": {
+                    "description": "When the repository was checked.",
+                    "format": "date-time",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "The node ID of the repository, which a rename or transfer does not change.",
+                    "type": "string"
+                },
+                "repository": {
+                    "description": "The repository, as `owner/name`, by the name it had then. Only public ones are kept alive, since GitHub does not turn schedules off in others.",
+                    "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/[A-Za-z0-9._-]{1,100}$",
+                    "type": "string"
+                },
+                "workflows": {
+                    "description": "Its scheduled workflows; none if it does not have any more.",
+                    "items": {
+                        "$ref": "#/$defs/ScheduledWorkflow"
+                    },
+                    "type": "array"
+                }
+            },
+            "required": [
+                "id",
+                "repository",
+                "checked_at",
+                "workflows"
+            ],
+            "title": "KeepaliveRecord",
+            "type": "object"
+        },
+        "ScheduledWorkflow": {
+            "additionalProperties": false,
+            "description": "One workflow that runs on a schedule, and that nobody turned off.",
+            "properties": {
+                "error": {
+                    "description": "Why it could not be pinged this time; null if it was.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "name": {
+                    "description": "The name of the workflow.",
+                    "type": "string"
+                },
+                "path": {
+                    "description": "The path of the workflow file within its repository, such as `.github/workflows/tests.yml`.",
+                    "type": "string"
+                },
+                "pinged_at": {
+                    "description": "When it was last pinged, which is before `checked_at` by a week or more if it could not be this time; null if it never was.",
+                    "format": "date-time",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "schedules": {
+                    "description": "Every schedule in the workflow file, each as its `cron` followed by its timezone unless that is UTC.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "was_disabled": {
+                    "description": "Whether GitHub had turned it off for lack of activity when it was checked.",
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "name",
+                "path",
+                "schedules",
+                "was_disabled"
+            ],
+            "title": "ScheduledWorkflow",
+            "type": "object"
+        }
+    },
+    "$id": "https://github.com/con/spectus/schemas/keepalive",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "additionalProperties": false,
+    "description": "The scheduled workflows of one repository, and when each was last pinged.",
+    "metamodel_version": "1.12.0",
+    "properties": {
+        "checked_at": {
+            "description": "When the repository was checked.",
+            "format": "date-time",
+            "type": "string"
+        },
+        "id": {
+            "description": "The node ID of the repository, which a rename or transfer does not change.",
+            "type": "string"
+        },
+        "repository": {
+            "description": "The repository, as `owner/name`, by the name it had then. Only public ones are kept alive, since GitHub does not turn schedules off in others.",
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/[A-Za-z0-9._-]{1,100}$",
+            "type": "string"
+        },
+        "workflows": {
+            "description": "Its scheduled workflows; none if it does not have any more.",
+            "items": {
+                "$ref": "#/$defs/ScheduledWorkflow"
+            },
+            "type": "array"
+        }
+    },
+    "required": [
+        "id",
+        "repository",
+        "checked_at",
+        "workflows"
+    ],
+    "title": "spectus-keepalive",
+    "type": "object",
+    "version": "1.0.0"
+}

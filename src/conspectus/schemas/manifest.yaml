@@ -7,6 +7,7 @@ description: >-
   records of every repository of an owner for the runs created in a month, one
   per line, in the same form as on the `data` branch. Where that would be too
   large a file, it goes on in `{owner}/{YYYYMM}.2.jsonl` and so on.
+  `keepalive.jsonl` holds the newest keepalive record of each repository.
 version: 1.0.0
 
 prefixes:
@@ -28,6 +29,7 @@ classes:
       - generated_at
       - repositories
       - parts
+      - keepalive_at
   RepositoryRecords:
     description: The records there are of one repository.
     slots:
@@ -60,6 +62,9 @@ slots:
     range: FileParts
     multivalued: true
     inlined: true
+  keepalive_at:
+    description: When schedules were last kept alive, which `keepalive.jsonl` is about; neither is there where they never were.
+    range: datetime
   file:
     description: The file, as `{owner}/{YYYYMM}`.
     identifier: true

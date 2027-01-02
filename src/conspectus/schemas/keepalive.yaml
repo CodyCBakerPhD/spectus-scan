@@ -1,0 +1,85 @@
+id: https://github.com/con/spectus/schemas/keepalive
+name: spectus-keepalive
+title: Spectus keepalive record
+description: >-
+  What was done to keep the schedules of one repository alive, at one time.
+  GitHub turns a scheduled workflow off once its repository has had no
+  activity for 60 days; telling GitHub to enable it, which is called a ping
+  here, starts that time over. On the `data` branch, each record is one line of
+  `keepalive/{YYYYMM}.jsonl`, written as a JSON object whose only key is the
+  minute the repository was checked (UTC, `YYYY-MM-DDTHH:MM`). On the `viewer`
+  branch, `keepalive.jsonl` holds the newest record of each repository.
+version: 1.0.0
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  spectus: https://github.com/con/spectus/schemas/
+
+default_prefix: spectus
+default_range: string
+
+imports:
+  - linkml:types
+
+classes:
+  KeepaliveRecord:
+    tree_root: true
+    description: The scheduled workflows of one repository, and when each was last pinged.
+    slots:
+      - id
+      - repository
+      - checked_at
+      - workflows
+  ScheduledWorkflow:
+    description: One workflow that runs on a schedule, and that nobody turned off.
+    slots:
+      - name
+      - path
+      - schedules
+      - pinged_at
+      - was_disabled
+      - error
+
+slots:
+  id:
+    description: The node ID of the repository, which a rename or transfer does not change.
+    required: true
+  repository:
+    description: The repository, as `owner/name`, by the name it had then. Only public ones are kept alive, since GitHub does not turn schedules off in others.
+    range: RepositoryName
+    required: true
+  checked_at:
+    description: When the repository was checked.
+    range: datetime
+    required: true
+  workflows:
+    description: Its scheduled workflows; none if it does not have any more.
+    range: ScheduledWorkflow
+    multivalued: true
+    inlined_as_list: true
+    required: true
+  name:
+    description: The name of the workflow.
+    required: true
+  path:
+    description: The path of the workflow file within its repository, such as `.github/workflows/tests.yml`.
+    required: true
+  schedules:
+    description: Every schedule in the workflow file, each as its `cron` followed by its timezone unless that is UTC.
+    multivalued: true
+    required: true
+  pinged_at:
+    description: When it was last pinged, which is before `checked_at` by a week or more if it could not be this time; null if it never was.
+    range: datetime
+  was_disabled:
+    description: Whether GitHub had turned it off for lack of activity when it was checked.
+    range: boolean
+    required: true
+  error:
+    description: Why it could not be pinged this time; null if it was.
+
+types:
+  RepositoryName:
+    typeof: string
+    description: A repository written as `owner/name`.
+    pattern: "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/[A-Za-z0-9._-]{1,100}$"

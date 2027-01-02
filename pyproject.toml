@@ -8,7 +8,7 @@ packages = ["src/conspectus"]
 [project]
 name = "con-spectus"
 # A new version on `main` is released as `v{version}` and to PyPI by .github/workflows/release.yml
-version = "0.1.0"
+version = "0.2.0"
 authors = [{ name = "Cody Baker" }]
 description = "Records the GitHub Actions workflow runs of many repositories for con/spectus"
 readme = "README.md"
@@ -96,6 +96,8 @@ fixable = ["ALL"]
     "SLF001",
     "PLR2004",
     "ARG",
+    # Each fixture is an argument
+    "PLR0913",
     "S106",
 ]
 

@@ -4,7 +4,8 @@ What the web page reads: the records of the `data` branch joined into few files,
 The page, https://github.com/con/spectus, is a static site that reads these files straight from GitHub. One file per
 owner and month, `{owner}/{YYYYMM}.jsonl`, keeps it to a few requests however many repositories there are, and
 `manifest.json` beside them says which there are. A file that would grow too large for GitHub goes on in
-`{owner}/{YYYYMM}.2.jsonl` and so on. Everything here can be made again from the `data` branch.
+`{owner}/{YYYYMM}.2.jsonl` and so on. Where schedules are kept alive, `keepalive.jsonl` holds the newest record of that
+for each repository. Everything here can be made again from the `data` branch.
 """
 
 import datetime
@@ -17,7 +18,7 @@ import typing
 
 import jsonschema
 
-from . import records
+from . import keepalive, records
 from .storage import DataStore
 
 MANIFEST_SCHEMA_PATH = records.SCHEMAS_DIRECTORY / "manifest.schema.json"
@@ -122,6 +123,12 @@ def write_bundle(*, data_dir: pathlib.Path, output_dir: pathlib.Path, now: datet
     }
     if joined.split:
         manifest["parts"] = joined.split
+    kept = [record for record in keepalive.KeepaliveStore(data_dir).newest().values() if record["workflows"]]
+    if kept:
+        manifest["keepalive_at"] = max(record["checked_at"] for record in kept)
+        ordered = sorted(kept, key=lambda record: record["repository"].casefold())
+        text = "".join(keepalive.to_line(record) + "\n" for record in ordered)
+        (output_dir / "keepalive.jsonl").write_text(text)
     _validator().validate(manifest)
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
     return manifest
