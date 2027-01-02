@@ -17,6 +17,7 @@ SAML = HttpResponse(
     body=b'{"message":"Resource protected by organization SAML enforcement."}',
 )
 UNAUTHORIZED = HttpResponse(status=401, headers={}, body=b'{"message":"Bad credentials"}')
+FORBIDDEN = HttpResponse(status=200, headers={}, body=b'{"errors": [{"type": "FORBIDDEN", "message": "no"}]}')
 DAY = datetime.timedelta(days=1)
 
 
@@ -170,6 +171,94 @@ def test_what_an_attempt_got_to_is_not_repeated(github, add, keep, clock):
     assert keep().pinged == 3
 
 
+def test_what_was_refused_is_tried_again_a_day_later(github, add, keep, clock, data_dir):
+    for name in ("con/a", "con/b"):
+        add(name, "Nightly")
+    github.refusing["con"] = SAML
+    assert "nothing could be pinged" in keep().failed
+    clock.now += DAY
+    assert "nothing could be pinged" in keep().failed
+    github.refusing.clear()
+    clock.now += DAY
+    assert (keep().pinged, github.enabled) == (2, ["con/a/nightly.yml", "con/b/nightly.yml"])
+    assert all(record["workflows"][0]["error"] is None for record in kept(data_dir).values())
+
+
+def test_only_what_is_refused_being_left_is_no_failure(github, add, keep, clock):
+    for name in ("con/a", "locked/b", "other/c"):
+        add(name, "Nightly")
+    github.refusing |= {"locked": SAML, "other/c": UNAUTHORIZED}
+    assert "401" in keep().failed
+    del github.refusing["other/c"]
+    github.repositories["other/c"].archived = True
+    clock.now += DAY
+    result = keep()
+    # The one that worked did so the day before
+    assert (result.pinged, len(result.warnings), result.failed) == (0, 1, None)
+
+
+def test_a_first_round_that_is_killed_goes_on_a_day_later(github, add, keep, clock, data_dir, monkeypatch):
+    for name in ("con/a", "con/b", "con/c"):
+        add(name, "Nightly")
+    append = KeepaliveStore.append
+
+    def killed_after_one(self, record):
+        append(self, record)
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(KeepaliveStore, "append", killed_after_one)
+        with pytest.raises(KeyboardInterrupt):
+            keep()
+    clock.now += DAY / 24
+    assert "less than a day ago" in keep().skipped
+    clock.now += DAY
+    assert keep().failed is None
+    assert github.enabled == ["con/a/nightly.yml", "con/b/nightly.yml", "con/c/nightly.yml"]
+    assert len(kept(data_dir)) == 3
+
+
+def test_a_repository_that_cannot_be_reached_any_more_says_so(github, add, keep, clock, data_dir, monkeypatch):
+    for name in ("con/a", "con/listed", "con/never", "con/read"):
+        add(name, "Nightly")
+    github.unanswerable[github.repositories["con/never"].node_id] = FORBIDDEN
+    keep()
+    clock.now += 7 * DAY
+    github.unanswerable[github.repositories["con/read"].node_id] = FORBIDDEN
+    usual = github._rest
+    missing = HttpResponse(status=404, headers={}, body=b"")
+    monkeypatch.setattr(github, "_rest", lambda url, headers: missing if "con/listed/" in url else usual(url, headers))
+    result = keep()
+    assert (result.pinged, len(result.warnings), result.failed) == (1, 3, None)
+    now = kept(data_dir)
+    assert {name: record["workflows"][0]["error"] for name, record in now.items()} == {
+        "con/a": None,
+        "con/listed": "Its workflows could not be listed",
+        "con/read": "Its workflow files could not be read",
+    }
+    assert now["con/read"]["workflows"][0]["pinged_at"] == "2026-10-17T12:00:00Z"
+    assert now["con/read"]["checked_at"] == "2026-10-24T12:00:00Z"
+
+
+def test_a_repository_that_is_not_to_be_kept_alive_any_more_is_dropped(github, add, keep, clock, data_dir):
+    for name in ("con/a", "con/archived", "con/theirs", "con/hidden"):
+        add(name, "Nightly")
+    keep()
+    github.repositories["con/archived"].archived = True
+    github.repositories["con/theirs"].can_push = False
+    github.repositories["con/hidden"].private = True
+    clock.now += 7 * DAY
+    keep()
+    workflows = {name: record["workflows"] for name, record in kept(data_dir).items()}
+    assert (workflows["con/archived"], workflows["con/theirs"]) == ([], [])
+    # That it is not listed may have other reasons, so that its last ping grows old
+    assert workflows["con/hidden"][0]["pinged_at"] == "2026-10-17T12:00:00Z"
+    lines = (data_dir / "keepalive/202610.jsonl").read_text()
+    clock.now += 7 * DAY
+    keep(dry_run=True)
+    assert (data_dir / "keepalive/202610.jsonl").read_text() == lines
+
+
 def test_a_refusal_keeps_the_time_of_the_last_ping(github, add, keep, clock, data_dir):
     add("con/a", "Nightly")
     add("locked/b", "Nightly")
@@ -209,8 +298,7 @@ def test_a_workflow_that_was_never_pinged_says_so(github, add, keep, data_dir):
 def test_a_repository_that_cannot_be_read_does_not_hold_the_others_up(github, add, keep, data_dir):
     for name in ("con/a", "con/b", "con/c"):
         add(name, "Nightly")
-    refusal = HttpResponse(status=200, headers={}, body=b'{"errors": [{"type": "FORBIDDEN", "message": "no"}]}')
-    github.unanswerable[github.repositories["con/b"].node_id] = refusal
+    github.unanswerable[github.repositories["con/b"].node_id] = FORBIDDEN
     result = keep()
     assert sorted(kept(data_dir)) == ["con/a", "con/c"]
     assert [warning.partition(":")[0] for warning in result.warnings] == ["con/b"]

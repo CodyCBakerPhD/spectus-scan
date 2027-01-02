@@ -22,7 +22,7 @@ Which repositories the `config` branch lists does not matter.
 3. Add it to the data repository [as a repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) named `KEEPALIVE_TOKEN`.
 
 The next scan does the first round.
-A workflow or repository that refuses is reported as a warning.
+A workflow or repository that refuses is reported as a warning, and recorded with the reason.
 If the token is rejected, or nothing can be pinged at all, the scan is published as usual but ends in failure, and it is tried again a day later.
 
 ## Records
@@ -35,6 +35,8 @@ On the `data` branch, `keepalive/{YYYYMM}.jsonl` holds a line for every reposito
 
 The schema is [`keepalive.yaml`](../src/conspectus/schemas/keepalive.yaml), with its JSON Schema export beside it.
 On the `viewer` branch, `keepalive.jsonl` holds the newest line of each repository, without those not checked for 60 days.
+A repository that is archived, or that the token can no longer push to, is dropped at the next round.
+One that GitHub no longer lists at all may only be out of the token's reach, so it stays, with a last ping that grows old.
 
 ## By hand
 

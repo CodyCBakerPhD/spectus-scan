@@ -150,30 +150,34 @@ class Keeper:
                 return result
 
         started = self._now()
+        if not self._dry_run:
+            # Before anything else, in case this is stopped on the way
+            self._cache.keepalive["attempted_at"] = records.format_datetime(started)
+            self._cache.save()
+        done: set[str] = set()
         try:
-            repositories = self._repositories()
+            repositories = self._repositories(newest)
             if not regardless:
-                # What an attempt that stopped halfway already did
+                # What an attempt that stopped halfway already did, but not what it was refused
                 recent = started - INTERVAL + RETRY_INTERVAL
-                repositories = [
-                    repository
-                    for repository in repositories
-                    if repository["node_id"] not in newest
-                    or records.parse_datetime(newest[repository["node_id"]]["checked_at"]) <= recent
-                ]
+                done = {
+                    key
+                    for key, record in newest.items()
+                    if records.parse_datetime(record["checked_at"]) > recent
+                    and all(workflow["error"] is None for workflow in record["workflows"])
+                }
+                repositories = [repository for repository in repositories if repository["node_id"] not in done]
             for start in range(0, len(repositories), queries.REPOSITORIES_PER_FILES_QUERY):
                 batch = repositories[start : start + queries.REPOSITORIES_PER_FILES_QUERY]
-                for repository, schedules in self._schedules(batch, result=result):
+                for repository, schedules in self._schedules(batch, newest=newest, result=result):
                     self._keep(repository, schedules, before=newest.get(repository["node_id"]), result=result)
         except GitHubError as exception:
             result.failed = str(exception)[:500]
-        if result.failed is None and result.warnings and not result.pinged and not self._dry_run:
+        if result.failed is None and result.warnings and not result.pinged and not done and not self._dry_run:
             result.failed = f"nothing could be pinged: {result.warnings[0]}"
 
-        if not self._dry_run:
-            self._cache.keepalive["attempted_at"] = records.format_datetime(started)
-            if result.failed is None:
-                self._cache.keepalive["completed_at"] = records.format_datetime(started)
+        if not self._dry_run and result.failed is None:
+            self._cache.keepalive["completed_at"] = records.format_datetime(started)
             self._cache.save()
         return result
 
@@ -187,24 +191,54 @@ class Keeper:
             next_url = page.next_url
         return items
 
-    def _repositories(self) -> list[JSON]:
+    def _repositories(self, newest: dict[str, records.Record], /) -> list[JSON]:
         """List the public repositories that the token can push to."""
         found = self._all_pages("/user/repos?visibility=public&affiliation=owner,organization_member&per_page=100")
-        return [
-            repository
-            for repository in found
-            # Whatever was asked for, since these names are published
-            if repository["visibility"] == "public"
-            and not repository["private"]
-            and not repository["archived"]
-            and (repository.get("permissions") or {}).get("push")
+        # Whatever was asked for, since these names are published
+        public = [
+            repository for repository in found if repository["visibility"] == "public" and not repository["private"]
         ]
+        kept = []
+        for repository in public:
+            if not repository["archived"] and (repository.get("permissions") or {}).get("push"):
+                kept.append(repository)
+            elif newest.get(repository["node_id"], {}).get("workflows"):
+                # It is not kept alive any more, on purpose. One that is not listed at all may only be out of reach,
+                # for which its last ping is left to grow old
+                self._record(repository, [])
+        return kept
+
+    def _record(self, repository: JSON, workflows: list[JSON], /) -> None:
+        """Record the scheduled workflows of a repository as they are now."""
+        if not self._dry_run:
+            self._store.append(
+                {
+                    "id": repository["node_id"],
+                    "repository": repository["full_name"],
+                    "checked_at": records.format_datetime(self._now()),
+                    "workflows": workflows,
+                },
+            )
+
+    def _record_failure(self, repository: JSON, reason: str, /, *, before: records.Record | None) -> None:
+        """Record that nothing could be done for a repository, whose workflows are only known from before."""
+        workflows = (before or {}).get("workflows")
+        if workflows:
+            self._record(
+                repository,
+                [
+                    workflow
+                    | {"error": reason, "was_disabled": workflow["was_disabled"] and workflow["error"] is not None}
+                    for workflow in workflows
+                ],
+            )
 
     def _schedules(
         self,
         repositories: list[JSON],
         /,
         *,
+        newest: dict[str, records.Record],
         result: KeepaliveResult,
     ) -> list[tuple[JSON, dict[str, list[str]]]]:
         """Read the schedules in the workflow files of each repository, by the path of the file."""
@@ -223,13 +257,13 @@ class Keeper:
                 result.warnings.append(
                     f"{repositories[0]['full_name']}: its workflows could not be read ({error})"[:400],
                 )
+                before = newest.get(repositories[0]["node_id"])
+                self._record_failure(repositories[0], "Its workflow files could not be read", before=before)
                 return []
             # One that cannot be answered about fails the whole query it is in
             middle = len(repositories) // 2
-            return self._schedules(repositories[:middle], result=result) + self._schedules(
-                repositories[middle:],
-                result=result,
-            )
+            halves = (repositories[:middle], repositories[middle:])
+            return [found for half in halves for found in self._schedules(half, newest=newest, result=result)]
 
         found: list[tuple[JSON, dict[str, list[str]]]] = []
         for repository, node in zip(repositories, nodes, strict=True):
@@ -263,6 +297,7 @@ class Keeper:
                 if isinstance(error, RateLimitError) or error.status == http.HTTPStatus.UNAUTHORIZED or error.is_outage:
                     raise
                 result.warnings.append(f"{full_name}: its workflows could not be listed ({error})"[:400])
+                self._record_failure(repository, "Its workflows could not be listed", before=before)
                 return
             pinged_before = {
                 workflow["path"]: workflow["pinged_at"] for workflow in (before or {}).get("workflows", [])
@@ -288,15 +323,7 @@ class Keeper:
         if not workflows and not (before or {}).get("workflows"):
             return
         result.repositories += bool(workflows)
-        if not self._dry_run:
-            self._store.append(
-                {
-                    "id": repository["node_id"],
-                    "repository": full_name,
-                    "checked_at": records.format_datetime(self._now()),
-                    "workflows": workflows,
-                },
-            )
+        self._record(repository, workflows)
 
     def _ping(self, full_name: str, workflow: JSON, /, *, result: KeepaliveResult) -> str | None:
         """Ping a workflow, and return why it could not be."""
