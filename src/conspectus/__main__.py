@@ -3,11 +3,12 @@ The command line of the scan.
 
     conspectus validate-config config.json
     conspectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
+    conspectus keepalive --data-dir data-branch --cache-dir .spectus-cache
     conspectus bundle --data-dir data-branch --output-dir viewer-branch
 
-A scan reads its token from the `GITHUB_TOKEN` environment variable. Run inside GitHub Actions, the first two report
-problems as annotations, and a scan writes its summary to the job summary and the number of records it appended to the
-`appended` step output.
+A scan reads its token from the `GITHUB_TOKEN` environment variable, and a keepalive from `KEEPALIVE_TOKEN`. Run inside
+GitHub Actions, the first three report problems as annotations, a scan and a keepalive write a summary to the job
+summary, and a scan writes the number of records it appended to the `appended` step output.
 """
 
 import argparse
@@ -20,6 +21,8 @@ from .bundle import write_bundle
 from .cache import Cache
 from .config import load_config, validate_config_text
 from .github import GitHubClient
+from .keepalive import KeepaliveStore, Keeper
+from .keepalive import render_summary as render_keepalive_summary
 from .scan import Scanner, render_summary
 from .storage import DataStore
 
@@ -75,6 +78,32 @@ def _scan(arguments: argparse.Namespace, /) -> int:
     return 0
 
 
+def _keepalive(arguments: argparse.Namespace, /) -> int:
+    token = os.environ.get("KEEPALIVE_TOKEN")
+    if not token:
+        print("::error::Set KEEPALIVE_TOKEN to a token that can change the workflows to keep alive")
+        return 1
+
+    cache = Cache(arguments.cache_dir)
+    keeper = Keeper(
+        client=GitHubClient(token=token, cache=cache),
+        cache=cache,
+        store=KeepaliveStore(arguments.data_dir),
+        dry_run=arguments.dry_run,
+    )
+    result = keeper.run(regardless=arguments.now or arguments.dry_run)
+    for warning in result.warnings:
+        print(f"::warning::{warning}")
+    summary = render_keepalive_summary(result, dry_run=arguments.dry_run)
+    print(summary)
+    if result.skipped is None:
+        _write_github_file("GITHUB_STEP_SUMMARY", summary)
+    if result.failed:
+        print(f"::error::Schedules were not all kept alive: {result.failed}")
+        return 1
+    return 0
+
+
 def _bundle(arguments: argparse.Namespace, /) -> int:
     now = datetime.datetime.now(tz=datetime.UTC)
     manifest = write_bundle(data_dir=arguments.data_dir, output_dir=arguments.output_dir, now=now)
@@ -117,6 +146,20 @@ def main() -> None:
         help="List the newest runs of every repository, even those whose newest run looks unchanged.",
     )
 
+    keepalive = commands.add_parser(
+        "keepalive",
+        help="Keep the schedules in every public repository that a token can push to from being turned off.",
+    )
+    keepalive.add_argument("--data-dir", type=pathlib.Path, required=True, help="A checkout of the data branch.")
+    keepalive.add_argument(
+        "--cache-dir",
+        type=pathlib.Path,
+        default=None,
+        help="Where to keep the cache between scans.",
+    )
+    keepalive.add_argument("--now", action="store_true", help="Do it even if it has been done within the last week.")
+    keepalive.add_argument("--dry-run", action="store_true", help="Say what would be done now, and change nothing.")
+
     bundle = commands.add_parser("bundle", help="Join the records into the few files that the web page reads.")
     bundle.add_argument("--data-dir", type=pathlib.Path, required=True, help="A checkout of the data branch.")
     bundle.add_argument(
@@ -127,7 +170,7 @@ def main() -> None:
     )
 
     arguments = parser.parse_args()
-    handlers = {"validate-config": _validate_config, "scan": _scan, "bundle": _bundle}
+    handlers = {"validate-config": _validate_config, "scan": _scan, "keepalive": _keepalive, "bundle": _bundle}
     sys.exit(handlers[arguments.command](arguments))
 
 

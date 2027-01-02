@@ -11,6 +11,7 @@ looks back over the backfill window again and appends nothing it already has.
 - `state.json` holds the progress of the scan per repository: its node ID, which a rename does not change, the ETag and
   a digest of its newest workflow run, when it was last checked, the newest run seen of each workflow, and the runs to
   look up again, with when each was first left for later.
+- `keepalive.json` holds when schedules were last kept alive, and when that was last tried.
 
 What a name leads to is not cached: names are reused, and a repository's runs must not be recorded as another's.
 """
@@ -21,7 +22,7 @@ import typing
 
 JSON = typing.Any
 
-_FILES = ("rest", "state")
+_FILES = ("rest", "state", "keepalive")
 
 
 def _repository_of(url: str, /) -> str:
@@ -37,6 +38,7 @@ class Cache:
         self.directory = directory
         self.rest: dict[str, dict[str, JSON]] = {}
         self.state: dict[str, dict[str, JSON]] = {}
+        self.keepalive: dict[str, str] = {}
         if directory is None:
             return
 

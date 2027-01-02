@@ -55,6 +55,14 @@
                     "format": "date-time",
                     "type": "string"
                 },
+                "keepalive_at": {
+                    "description": "When schedules were last kept alive, which `keepalive.jsonl` is about; neither is there where they never were.",
+                    "format": "date-time",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "parts": {
                     "additionalProperties": {
                         "anyOf": [
@@ -165,6 +173,14 @@
             "description": "When the bundle was made, which is right after a scan.",
             "format": "date-time",
             "type": "string"
+        },
+        "keepalive_at": {
+            "description": "When schedules were last kept alive, which `keepalive.jsonl` is about; neither is there where they never were.",
+            "format": "date-time",
+            "type": [
+                "string",
+                "null"
+            ]
         },
         "parts": {
             "additionalProperties": {

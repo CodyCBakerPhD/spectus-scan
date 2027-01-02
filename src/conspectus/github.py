@@ -12,6 +12,7 @@ import datetime
 import http
 import http.client
 import json
+import re
 import threading
 import time
 import typing
@@ -114,11 +115,9 @@ class RestResult:
 
 
 def _next_link(link_header: str, /) -> str | None:
-    for part in link_header.split(","):
-        url, _, parameters = part.partition(";")
-        if 'rel="next"' in parameters:
-            return url.strip().removeprefix("<").removesuffix(">")
-    return None
+    # An address can hold commas itself, such as in a list of affiliations
+    match = re.search(r'<([^>]*)>;[^<]*rel="next"', link_header)
+    return match.group(1) if match else None
 
 
 def _graphql_errors(response: HttpResponse, /) -> list[JSON]:
@@ -245,6 +244,16 @@ class GitHubClient:
             next_url=next_url,
             modified=True,
         )
+
+    def put(self, path: str, /) -> None:
+        """Make a PUT request to the REST API, which has neither a body nor an answer."""
+        url = f"{API_URL}{path}"
+        response = self._send(method="PUT", url=url, headers={})
+        with self._lock:
+            self.usage.rest_requests += 1
+        if response.status not in (http.HTTPStatus.OK, http.HTTPStatus.NO_CONTENT):
+            message = f"PUT {url} returned {response.status}: {response.body[:500]!r}"
+            raise GitHubError(message, status=response.status)
 
     def rest_cached(self, path_or_url: str, /) -> RestResult:
         """Make a GET request to the REST API through the cache: a resource that has not changed is served from it."""

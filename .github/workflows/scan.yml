@@ -5,6 +5,9 @@ name: Scan workflow runs
 # `config` branch to the JSON Lines files of its `data` branch, then publishes what the web page reads to its `viewer`
 # branch. How is described in docs/workflow_runs.md.
 #
+# With a KEEPALIVE_TOKEN, it also keeps the schedules in all public repositories that the token can push to from being
+# turned off, as described in docs/keepalive.md.
+#
 # The calling job has to allow `contents: write`, `actions: read`, and `checks: read`: a called workflow can only be given
 # less than that, and asking for more than a trial allows would keep it from starting, so none are named here.
 
@@ -26,6 +29,9 @@ on:
     secrets:
       SPECTUS_TOKEN:
         description: 'A classic personal access token without any scopes, which raises the rate limit'
+        required: false
+      KEEPALIVE_TOKEN:
+        description: 'A classic personal access token that may change workflows; with it, schedules are kept alive'
         required: false
 
 jobs:
@@ -145,15 +151,30 @@ jobs:
           --time-budget-minutes 40
           $FORCE
 
+      # Once a week, so mostly this only finds that it is not time yet. Whatever happens, the scan is published first.
+      - name: Keep schedules alive
+        id: keepalive
+        if: always() && !inputs.trial-of && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure')
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          KEEPALIVE_TOKEN: ${{ secrets.KEEPALIVE_TOKEN }}
+        run: |
+          if [[ -z "$KEEPALIVE_TOKEN" ]]; then
+            echo "There is no KEEPALIVE_TOKEN, so schedules are not kept alive."
+            exit 0
+          fi
+          conspectus keepalive --data-dir data --cache-dir .spectus-cache
+
       # Also after a scan that failed partway, since what it finished is consistent with the cache it saved
       - name: Commit and push the new records
         id: push
-        if: always() && !inputs.trial-of && hashFiles('data/data/**') != ''
+        if: always() && !inputs.trial-of && hashFiles('data/data/**', 'data/keepalive/**') != ''
         working-directory: data
         env:
           APPENDED: ${{ steps.scan.outputs.appended }}
         run: |
-          git add data
+          git add --all
           if git diff --cached --quiet; then
             echo "No new records"
             exit 0
@@ -195,6 +216,12 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit --quiet -m "Published the records for the web page"
           git push --quiet --force origin HEAD:refs/heads/viewer
+
+      - name: Report schedules that could not be kept alive
+        if: always() && steps.keepalive.outcome == 'failure'
+        run: |
+          echo "::error::Schedules could not all be kept alive; see the step 'Keep schedules alive'. It is tried again in a day."
+          exit 1
 
       - name: Show what a trial recorded
         if: inputs.trial-of

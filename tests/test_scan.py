@@ -553,7 +553,7 @@ def test_a_renamed_repository_keeps_its_records_and_progress(github, spectus, ma
 
 
 @pytest.mark.parametrize("organizations", [["dandi"], ["con", "dandi"]])
-def test_a_repository_is_recognized_after_another_took_its_name(  # noqa: PLR0913 (fixtures)
+def test_a_repository_is_recognized_after_another_took_its_name(
     github,
     spectus,
     make_scanner,

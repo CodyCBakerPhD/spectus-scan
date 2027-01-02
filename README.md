@@ -27,9 +27,10 @@ jobs:
       contents: write
       actions: read
       checks: read
-    uses: CodyCBakerPhD/spectus-scan/.github/workflows/scan.yml@v0.1.0
+    uses: CodyCBakerPhD/spectus-scan/.github/workflows/scan.yml@v0.2.0
     secrets:
       SPECTUS_TOKEN: ${{ secrets.SPECTUS_TOKEN }}
+      KEEPALIVE_TOKEN: ${{ secrets.KEEPALIVE_TOKEN }}
 ```
 
 ## On the command line
@@ -41,8 +42,8 @@ GITHUB_TOKEN=... conspectus scan --config config.json --data-dir data-branch --c
 
 ## Keeping schedules alive
 
-GitHub turns scheduled workflows off in repositories without activity for 60 days.
-A workflow here, which is not part of the package, [turns them on again](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/docs/keepalive_scheduled_workflows.md) every week in all repositories that its token can push to.
+GitHub turns scheduled workflows off in public repositories without activity for 60 days.
+Given a `KEEPALIVE_TOKEN`, `scan.yml` also [keeps them alive](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/docs/keepalive.md) in all public repositories that the token can push to, and records when.
 
 ## Releases
 

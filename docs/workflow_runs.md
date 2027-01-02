@@ -88,6 +88,8 @@ The `viewer` branch holds the records once more, in a form that takes a static p
 - `manifest.json`: when the files were made, and the months each repository has records for, and which files are in several parts.
   Its schema is [`manifest.yaml`](../src/conspectus/schemas/manifest.yaml), with its JSON Schema export beside it.
 
+- `keepalive.jsonl`, where [schedules are kept alive](keepalive.md): when each was last pinged.
+
 It is a single commit that is replaced after every scan, since all of it can be made again from the `data` branch:
 
 ```bash
