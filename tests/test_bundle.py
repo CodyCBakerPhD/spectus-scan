@@ -4,9 +4,9 @@ import pathlib
 
 import pytest
 
-from con_spectus.bundle import write_bundle
-from con_spectus.records import from_line
-from con_spectus.storage import DataStore
+from conspectus.bundle import write_bundle
+from conspectus.records import from_line
+from conspectus.storage import DataStore
 
 from .conftest import NOW, config
 
@@ -77,7 +77,7 @@ def test_a_file_too_large_for_github_goes_on_in_parts(data_dir, output_dir, monk
     runs = [record(index, f"con/{'ab'[index % 2]}") for index in range(1, 11)]
     DataStore(data_dir).append([*runs, record(11, "dandi/c")])
     line = len((data_dir / "data/dandi/c/202610.jsonl").read_bytes())
-    monkeypatch.setattr("con_spectus.bundle.LARGEST_FILE", 4 * line)
+    monkeypatch.setattr("conspectus.bundle.LARGEST_FILE", 4 * line)
 
     manifest = write_bundle(data_dir=data_dir, output_dir=output_dir, now=NOW)
     assert manifest["parts"] == {"con/202610": 3}

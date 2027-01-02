@@ -3,7 +3,7 @@ import pathlib
 
 import pytest
 
-from con_spectus.config import Config, format_config, load_config, validate_config_text
+from conspectus.config import Config, format_config, load_config, validate_config_text
 
 VALID = {"organizations": ["con", "dandi"], "repositories": ["CodyCBakerPhD/spectus"]}
 

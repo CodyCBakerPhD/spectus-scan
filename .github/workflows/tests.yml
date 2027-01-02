@@ -98,4 +98,4 @@ jobs:
         run: |
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          con-spectus --help
+          conspectus --help

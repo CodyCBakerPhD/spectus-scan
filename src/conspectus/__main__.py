@@ -1,9 +1,9 @@
 """
 The command line of the scan.
 
-    con-spectus validate-config config.json
-    con-spectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
-    con-spectus bundle --data-dir data-branch --output-dir viewer-branch
+    conspectus validate-config config.json
+    conspectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
+    conspectus bundle --data-dir data-branch --output-dir viewer-branch
 
 A scan reads its token from the `GITHUB_TOKEN` environment variable. Run inside GitHub Actions, the first two report
 problems as annotations, and a scan writes its summary to the job summary and the number of records it appended to the
@@ -84,7 +84,7 @@ def _bundle(arguments: argparse.Namespace, /) -> int:
 
 def main() -> None:
     """Run the command line."""
-    parser = argparse.ArgumentParser(prog="con-spectus", description=__doc__.split("\n\n")[0].strip())
+    parser = argparse.ArgumentParser(prog="conspectus", description=__doc__.split("\n\n")[0].strip())
     commands = parser.add_subparsers(dest="command", required=True)
 
     validate = commands.add_parser("validate-config", help="Check a config.json against the schema.")

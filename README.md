@@ -36,7 +36,7 @@ jobs:
 
 ```bash
 pip install con-spectus
-GITHUB_TOKEN=... con-spectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
+GITHUB_TOKEN=... conspectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
 ```
 
 ## Releases

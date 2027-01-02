@@ -5,7 +5,7 @@ import zoneinfo
 import cronsim
 import pytest
 
-from con_spectus.schedules import Schedule, last_due, parse_schedules
+from conspectus.schedules import Schedule, last_due, parse_schedules
 
 CREATED_AT = datetime.datetime(2026, 10, 17, 12, 34, 56, tzinfo=datetime.UTC)
 

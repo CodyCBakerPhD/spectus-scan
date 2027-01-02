@@ -6,6 +6,6 @@
 - PR titles should be human-readable and in the past tense; they should NOT use conventional commit style
 - Use American English spelling everywhere (code, comments, and PR descriptions): "normalize" not "normalise", "color" not "colour", "behavior" not "behaviour"
 - `README.md` is shown on PyPI, too, so its links have to be full addresses
-- After changing a LinkML schema under `src/con_spectus/schemas/`, regenerate its JSON Schema export with `python scripts/generate_json_schemas.py`
+- After changing a LinkML schema under `src/conspectus/schemas/`, regenerate its JSON Schema export with `python scripts/generate_json_schemas.py`
 - Data repositories call the workflows with the inputs, secrets, and permissions that [spectus-template](https://github.com/CodyCBakerPhD/spectus-template) gives them. Renaming one, or needing another permission, breaks them all: release a new major version for that, and change the template with it
-- The `data` branch is append-only, and the web page reads the `viewer` branch: raise `FORMAT` in `src/con_spectus/bundle.py` when a change would break a page that is already deployed
+- The `data` branch is append-only, and the web page reads the `viewer` branch: raise `FORMAT` in `src/conspectus/bundle.py` when a change would break a page that is already deployed

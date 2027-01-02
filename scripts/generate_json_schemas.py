@@ -1,5 +1,5 @@
 """
-Export each LinkML schema under `src/con_spectus/schemas/` to the JSON Schema beside it.
+Export each LinkML schema under `src/conspectus/schemas/` to the JSON Schema beside it.
 
 Each `{name}.yaml` is written out as `{name}.schema.json`.
 With `--check`, nothing is written; the run fails if any export is out of date.
@@ -12,7 +12,7 @@ import sys
 from linkml.generators.jsonschemagen import JsonSchemaGenerator
 
 REPOSITORY = pathlib.Path(__file__).parent.parent
-SCHEMAS_DIRECTORY = REPOSITORY / "src" / "con_spectus" / "schemas"
+SCHEMAS_DIRECTORY = REPOSITORY / "src" / "conspectus" / "schemas"
 
 
 def _export(*, linkml_path: pathlib.Path) -> str:

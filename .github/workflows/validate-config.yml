@@ -1,7 +1,7 @@
 name: Validate config
 
 # Called by the workflow of a data repository, such as one made from https://github.com/CodyCBakerPhD/spectus-template.
-# Checks its `config.json` against the JSON Schema export of src/con_spectus/schemas/config.yaml: its contents, that it
+# Checks its `config.json` against the JSON Schema export of src/conspectus/schemas/config.yaml: its contents, that it
 # lists no organization or repository twice, and that it is pretty-printed with an indent of four spaces. The `config`
 # branch must hold that file and nothing else.
 #
@@ -70,4 +70,4 @@ jobs:
           python -m pip install ./scanner
 
       - name: Validate
-        run: con-spectus validate-config config/config.json
+        run: conspectus validate-config config/config.json

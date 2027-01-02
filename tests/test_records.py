@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from con_spectus.records import build_record, from_line, identity, minute_key, month_of, to_line, validate_record
-from con_spectus.schedules import Schedule
+from conspectus.records import build_record, from_line, identity, minute_key, month_of, to_line, validate_record
+from conspectus.schedules import Schedule
 
 
 def job(started: str | None, completed: str | None, conclusion: str = "SUCCESS", run_id: int = 123) -> dict:

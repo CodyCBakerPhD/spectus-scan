@@ -4,15 +4,15 @@ import sys
 
 import pytest
 
-import con_spectus.__main__ as cli
-from con_spectus.config import format_config
-from con_spectus.github import GitHubClient, HttpResponse
+import conspectus.__main__ as cli
+from conspectus.config import format_config
+from conspectus.github import GitHubClient, HttpResponse
 
 from .fake_github import FakeGitHub
 
 
 def run(monkeypatch, *arguments: str) -> int:
-    monkeypatch.setattr(sys, "argv", ["con-spectus", *arguments])
+    monkeypatch.setattr(sys, "argv", ["conspectus", *arguments])
     with pytest.raises(SystemExit) as exited:
         cli.main()
     return exited.value.code
