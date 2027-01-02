@@ -1,7 +1,7 @@
 # Agent instructions
 
 - Always run `pre-commit` before committing and pushing changes
-- Always bump the version in `pyproject.toml` appropriately when anything that data repositories run is changed: `src/`, the dependencies, or the `scan.yml` and `validate-config.yml` workflows. Merging the new version releases it, here and on PyPI as `con-spectus`, and only released changes reach them
+- Always bump the version in `pyproject.toml` appropriately when anything that data repositories run is changed: `src/`, `pyproject.toml` itself, or the `scan.yml` and `validate-config.yml` workflows (except for the versions of the actions in them). Merging the new version releases it, here and on PyPI as `con-spectus`, and only released changes reach them
 - The changelog follows the version: a pull request that raises it also adds a short entry to `CHANGELOG.md`, and one that does not needs none. The entry goes under the heading of the new version (`## v{version}`), since merging releases it, and in the appropriate subsection (`### 🚀 Enhancement`, `### 🐛 Bug Fix`, `### 📝 Documentation`, `### 🔩 Dependency Updates`, `### 🏠 Internal`)
 - Keep changelog entries concise: one sentence each, two at the very most, with the pull request at the end in the format `([#N](https://github.com/CodyCBakerPhD/spectus-scan/pull/N))`
 - What a change lets people see on the page also goes into the `CHANGELOG.md` of [spectus](https://github.com/CodyCBakerPhD/spectus), with the pull request there that shows it
