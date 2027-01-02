@@ -1,7 +1,7 @@
 import pathlib
 
-from spectus_scan.records import from_line
-from spectus_scan.storage import DataStore
+from con_spectus.records import from_line
+from con_spectus.storage import DataStore
 
 
 def record(run_id: int, created_at: str, updated_at: str | None = None, repository: str = "con/spectus") -> dict:

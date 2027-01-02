@@ -27,7 +27,7 @@ The `config` branch holds a single file, `config.json`, pretty-printed with an i
 - `include_forks` (optional, default `false`): whether the repositories of the organizations that are forks are scanned too.
   A fork listed under `repositories` is always scanned.
 
-The schema is [`config.yaml`](../src/spectus_scan/schemas/config.yaml), written in [LinkML](https://linkml.io), with its JSON Schema export [`config.schema.json`](../src/spectus_scan/schemas/config.schema.json) beside it.
+The schema is [`config.yaml`](../src/con_spectus/schemas/config.yaml), written in [LinkML](https://linkml.io), with its JSON Schema export [`config.schema.json`](../src/con_spectus/schemas/config.schema.json) beside it.
 Beyond the schema, no organization or repository may be listed twice (GitHub names are case-insensitive).
 
 Where there is no `config` branch yet, the first scan starts one with the owner of the data repository as its only organization.
@@ -42,8 +42,8 @@ Should two pull requests that add the same entry both be merged, that check repo
 To check a configuration locally:
 
 ```bash
-python -m pip install git+https://github.com/CodyCBakerPhD/spectus-scan
-spectus-scan validate-config path/to/config.json
+python -m pip install con-spectus
+con-spectus validate-config path/to/config.json
 ```
 
 ## Records: the `data` branch
@@ -56,7 +56,7 @@ Each line is a JSON object whose only key is the minute the run was created (UTC
 ```
 
 A file holds the runs created in its month.
-The schema of a record is [`workflow_run.yaml`](../src/spectus_scan/schemas/workflow_run.yaml), with its JSON Schema export [`workflow_run.schema.json`](../src/spectus_scan/schemas/workflow_run.schema.json) beside it; every record is validated against it before it is written.
+The schema of a record is [`workflow_run.yaml`](../src/con_spectus/schemas/workflow_run.yaml), with its JSON Schema export [`workflow_run.schema.json`](../src/con_spectus/schemas/workflow_run.schema.json) beside it; every record is validated against it before it is written.
 
 Only finished runs are recorded.
 Lines are only ever appended, never rewritten, and a record is never appended twice: what a file already holds decides what is new.
@@ -86,12 +86,12 @@ The `viewer` branch holds the records once more, in a form that takes a static p
   Each is given the name its repository has now.
   A file that would exceed 50 MB goes on in `{owner}/{YYYYMM}.2.jsonl` and so on, since GitHub refuses very large ones.
 - `manifest.json`: when the files were made, and the months each repository has records for, and which files are in several parts.
-  Its schema is [`manifest.yaml`](../src/spectus_scan/schemas/manifest.yaml), with its JSON Schema export beside it.
+  Its schema is [`manifest.yaml`](../src/con_spectus/schemas/manifest.yaml), with its JSON Schema export beside it.
 
 It is a single commit that is replaced after every scan, since all of it can be made again from the `data` branch:
 
 ```bash
-spectus-scan bundle --data-dir data-branch --output-dir viewer-branch
+con-spectus bundle --data-dir data-branch --output-dir viewer-branch
 ```
 
 ## How a scan stays cheap
@@ -140,7 +140,7 @@ Locally, in a clone of a data repository and with a token that can read the repo
 git fetch origin config data
 git show origin/config:config.json > config.json
 git worktree add data-branch data
-GITHUB_TOKEN=... spectus-scan scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
+GITHUB_TOKEN=... con-spectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
 ```
 
 ## Development

@@ -1,7 +1,7 @@
 name: Release
 
-# Releases the version in pyproject.toml as `v{version}` once it is on `main`, unless it has been already. Dependabot then
-# proposes it to the data repositories, which name the version that they call.
+# Releases the version in pyproject.toml as `v{version}` once it is on `main`, unless it has been already, and has
+# release_pypi.yml publish it. Dependabot then proposes it to the data repositories, which name the version they call.
 
 on:
   push:
@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write  # To start release_pypi.yml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,3 +45,4 @@ jobs:
             exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          gh workflow run release_pypi.yml --ref "$tag"

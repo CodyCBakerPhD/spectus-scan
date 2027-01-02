@@ -5,9 +5,9 @@ import shutil
 
 import pytest
 
-from spectus_scan.github import HttpResponse
-from spectus_scan.records import from_line
-from spectus_scan.scan import Lookup, render_summary
+from con_spectus.github import HttpResponse
+from con_spectus.records import from_line
+from con_spectus.scan import Lookup, render_summary
 
 from .conftest import NOW, config
 from .fake_github import FakeGitHub

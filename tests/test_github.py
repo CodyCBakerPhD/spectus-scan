@@ -8,8 +8,8 @@ import urllib.error
 
 import pytest
 
-from spectus_scan.cache import Cache
-from spectus_scan.github import GitHubClient, GitHubError, HttpResponse, RateLimitError, urllib_transport
+from con_spectus.cache import Cache
+from con_spectus.github import GitHubClient, GitHubError, HttpResponse, RateLimitError, urllib_transport
 
 
 class ScriptedTransport:

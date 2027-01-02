@@ -1,9 +1,9 @@
 # con/spectus (Scan)
 
-Python library used by the `con/spectus` ecosystem.
+Python library used by the `con/spectus` ecosystem, on PyPI as [`con-spectus`](https://pypi.org/project/con-spectus/).
 
 It finds the GitHub Actions workflow runs of many repositories that finished since it last looked, and records a summary of each.
-How, and what it records, is described in [docs/workflow_runs.md](docs/workflow_runs.md).
+How, and what it records, is described in [docs/workflow_runs.md](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/docs/workflow_runs.md).
 
 | Repository | What it is |
 | --- | --- |
@@ -17,8 +17,8 @@ How, and what it records, is described in [docs/workflow_runs.md](docs/workflow_
 To have records of your own, start from [spectus-template](https://github.com/CodyCBakerPhD/spectus-template), which has it all set up.
 Its workflows do no more than call the two here:
 
-- [`scan.yml`](.github/workflows/scan.yml) scans the repositories that the `config` branch lists, and writes the `data` and `viewer` branches.
-- [`validate-config.yml`](.github/workflows/validate-config.yml) checks the `config` branch, and pull requests into it.
+- [`scan.yml`](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/.github/workflows/scan.yml) scans the repositories that the `config` branch lists, and writes the `data` and `viewer` branches.
+- [`validate-config.yml`](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/.github/workflows/validate-config.yml) checks the `config` branch, and pull requests into it.
 
 ```yaml
 jobs:
@@ -35,11 +35,11 @@ jobs:
 ## On the command line
 
 ```bash
-pip install git+https://github.com/CodyCBakerPhD/spectus-scan
-GITHUB_TOKEN=... spectus-scan scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
+pip install con-spectus
+GITHUB_TOKEN=... con-spectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
 ```
 
 ## Releases
 
-A new `version` in `pyproject.toml` is released once it is on `main`.
+A new `version` in `pyproject.toml` is released once it is on `main`, here and on PyPI.
 Dependabot then opens a pull request in each data repository that changes the version it calls.

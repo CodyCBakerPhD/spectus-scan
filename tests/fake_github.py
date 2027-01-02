@@ -14,7 +14,7 @@ import re
 import typing
 import urllib.parse
 
-from spectus_scan.github import API_URL, HttpResponse
+from con_spectus.github import API_URL, HttpResponse
 
 _repository_ids = itertools.count(1)
 PAGE_SIZE_PATTERN = re.compile(r"runs\(first: (\d+)")

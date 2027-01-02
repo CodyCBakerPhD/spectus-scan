@@ -3,11 +3,11 @@ import pathlib
 
 import pytest
 
-from spectus_scan.cache import Cache
-from spectus_scan.config import Config
-from spectus_scan.github import GitHubClient
-from spectus_scan.scan import Scanner
-from spectus_scan.storage import DataStore
+from con_spectus.cache import Cache
+from con_spectus.config import Config
+from con_spectus.github import GitHubClient
+from con_spectus.scan import Scanner
+from con_spectus.storage import DataStore
 
 from .fake_github import FakeGitHub
 

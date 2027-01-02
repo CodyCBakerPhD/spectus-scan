@@ -3,7 +3,7 @@ import re
 
 import yaml
 
-from spectus_scan.config import validate_config_text
+from con_spectus.config import validate_config_text
 
 WORKFLOWS = pathlib.Path(__file__).parent.parent / ".github" / "workflows"
 

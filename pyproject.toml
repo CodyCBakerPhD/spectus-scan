@@ -3,16 +3,30 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "spectus-scan"
-# A new version on `main` is released as `v{version}` by .github/workflows/release.yml
+name = "con-spectus"
+# A new version on `main` is released as `v{version}` and to PyPI by .github/workflows/release.yml
 version = "0.1.0"
+authors = [{ name = "Cody Baker" }]
 description = "Records the GitHub Actions workflow runs of many repositories for con/spectus"
 readme = "README.md"
+keywords = ["GitHub", "GitHub Actions", "continuous integration", "data collection"]
+license = "MIT"
+license-files = ["LICENSE.txt"]
 requires-python = ">=3.11"
 dependencies = ["cronsim>=2.9", "jsonschema>=4.23", "pyyaml>=6", "tzdata"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Quality Assurance",
+]
 
 [project.scripts]
-spectus-scan = "spectus_scan.__main__:main"
+con-spectus = "con_spectus.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/CodyCBakerPhD/spectus-scan"
@@ -92,4 +106,4 @@ pythonpath = ["src"]
 addopts = "--strict-markers"
 
 [tool.coverage.run]
-source = ["spectus_scan"]
+source = ["con_spectus"]
