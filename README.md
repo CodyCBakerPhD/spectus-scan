@@ -39,6 +39,11 @@ pip install con-spectus
 GITHUB_TOKEN=... conspectus scan --config config.json --data-dir data-branch --cache-dir .spectus-cache
 ```
 
+## Keeping schedules alive
+
+GitHub turns scheduled workflows off in repositories without activity for 60 days.
+A workflow here, which is not part of the package, [turns them on again](https://github.com/CodyCBakerPhD/spectus-scan/blob/main/docs/keepalive_scheduled_workflows.md) every week in all repositories that its token can push to.
+
 ## Releases
 
 A new `version` in `pyproject.toml` is released once it is on `main`, here and on PyPI.
