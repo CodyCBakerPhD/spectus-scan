@@ -120,7 +120,7 @@ jobs:
           key: spectus-scan-${{ github.run_id }}
           restore-keys: spectus-scan-
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
