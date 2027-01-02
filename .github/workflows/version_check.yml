@@ -1,0 +1,46 @@
+name: Version Check
+
+# A change for the data repositories or for PyPI reaches neither without a new version, since only that is released.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "pyproject.toml"
+      - ".github/workflows/scan.yml"
+      - ".github/workflows/validate-config.yml"
+
+jobs:
+  version-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check version bump
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          # New versions of the actions in the workflows, as Dependabot proposes them, can wait for the next release
+          if ! git diff --ignore-matching-lines='uses: ' "$BASE...HEAD" -- \
+            src pyproject.toml .github/workflows/scan.yml .github/workflows/validate-config.yml | grep --quiet .; then
+            echo "Nothing but the versions of actions changed; a version bump is not required."
+            exit 0
+          fi
+          read_version='import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["project"]["version"])'
+          PR_VERSION=$(python3 -c "$read_version" < pyproject.toml)
+          BASE_VERSION=$(git show "$BASE:pyproject.toml" | python3 -c "$read_version")
+          echo "Base version: $BASE_VERSION"
+          echo "PR version:   $PR_VERSION"
+          if [ "$PR_VERSION" = "$BASE_VERSION" ]; then
+            echo "::error::Version has not been bumped. Please update the version in pyproject.toml."
+            exit 1
+          fi
+          echo "Version bumped from $BASE_VERSION to $PR_VERSION ✓"
