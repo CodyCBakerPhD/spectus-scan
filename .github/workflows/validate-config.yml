@@ -1,0 +1,73 @@
+name: Validate config
+
+# Called by the workflow of a data repository, such as one made from https://github.com/CodyCBakerPhD/spectus-template.
+# Checks its `config.json` against the JSON Schema export of src/conspectus/schemas/config.yaml: its contents, that it
+# lists no organization or repository twice, and that it is pretty-printed with an indent of four spaces. The `config`
+# branch must hold that file and nothing else.
+#
+# What is checked:
+# - called on a pull request into `config`, that pull request at its newest commit. Two that each add the same entry can
+#   both pass and merge into a list that holds it twice; a scan reads that as listing it once, and the next check of the
+#   branch reports it;
+# - called on anything else, the `config` branch as it is.
+#
+# The `config` branch has no workflows of its own, so pull requests into it are reached through `pull_request_target`,
+# which always runs the calling workflow as it is on the default branch. That event runs with access to the repository, so
+# the pull request's files are only ever read as data here; nothing from it is executed.
+
+on:
+  workflow_call:
+    inputs:
+      trial-of:
+        description: 'For trying the scanner out: the data repository (owner/name) whose config to check'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate config.json
+    runs-on: ubuntu-latest
+    steps:
+      # In the version that was called
+      - name: Checkout the schema and validator
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: scanner
+          persist-credentials: false
+
+      - name: Checkout the config
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.trial-of || github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || 'config' }}
+          path: config
+          persist-credentials: false
+          # Needed for a pull request from a fork. Its files are only read, as said above, and no secret is in reach.
+          allow-unsafe-pr-checkout: true
+
+      - name: Check that config.json is the only file
+        working-directory: config
+        run: |
+          files=$(git ls-files)
+          if [[ "$files" != "config.json" ]]; then
+            echo "::error::The config branch must hold config.json and nothing else; found:"
+            echo "$files"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install the scanner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./scanner
+
+      - name: Validate
+        run: conspectus validate-config config/config.json
